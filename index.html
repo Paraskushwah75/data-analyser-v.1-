@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Messy Data Studio turns messy CSV, XLSX, PDF, DOCX, and TXT files into clean, analyzable tables — entirely in your browser.">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Messy Data Studio — Clean messy files privately in your browser</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Pinned cdnjs libraries. No SRI per the approved Phase 1 security caveat; see reports. -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.1/mammoth.browser.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" referrerpolicy="no-referrer"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/ingest.js"></script>
+  <script defer src="js/pdf-extract.js"></script>
+  <script defer src="js/docx-extract.js"></script>
+  <script defer src="js/clean.js"></script>
+  <script defer src="js/analyze.js"></script>
+  <script defer src="js/export.js"></script>
+  <script defer src="js/sprinkles.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">M</span>
+        <div class="brand__text">
+          <p class="brand__eyebrow">Private data workbench</p>
+          <h1 class="brand__name">Messy Data Studio</h1>
+        </div>
+      </div>
+
+      <p class="privacy-badge">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+          <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+          <circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"></circle>
+        </svg>
+        <span>100% on-device</span>
+      </p>
+    </header>
+
+    <main id="main-content" class="workspace" tabindex="-1">
+      <section class="stepper" id="workflow" aria-labelledby="workflow-heading">
+        <div class="stepper__meta">
+          <h2 class="stepper__heading" id="workflow-heading">Your workflow</h2>
+          <p class="stepper__counter" id="step-counter">Step 1 of 5</p>
+        </div>
+
+        <nav class="stepper__nav" aria-label="Project stages">
+          <ol class="stepper__list" role="list">
+            <li class="stepper__item">
+              <button type="button" class="step-pill is-current" data-stage="upload" aria-current="step" aria-label="Stage 1 of 5: Upload. Current step.">
+                <span class="step-pill__num" aria-hidden="true">1</span>
+                <span class="step-pill__label">Upload</span>
+                <svg class="step-pill__lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+                </svg>
+              </button>
+            </li>
+            <li class="stepper__item">
+              <button type="button" class="step-pill is-locked" data-stage="extract" aria-label="Stage 2 of 5: Extract &amp; Fix. Locked." disabled>
+                <span class="step-pill__num" aria-hidden="true">2</span>
+                <span class="step-pill__label">Extract &amp; Fix</span>
+                <svg class="step-pill__lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+                </svg>
+              </button>
+            </li>
+            <li class="stepper__item">
+              <button type="button" class="step-pill is-locked" data-stage="clean" aria-label="Stage 3 of 5: Clean. Locked." disabled>
+                <span class="step-pill__num" aria-hidden="true">3</span>
+                <span class="step-pill__label">Clean</span>
+                <svg class="step-pill__lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+                </svg>
+              </button>
+            </li>
+            <li class="stepper__item">
+              <button type="button" class="step-pill is-locked" data-stage="analyze" aria-label="Stage 4 of 5: Analyze &amp; Charts. Locked." disabled>
+                <span class="step-pill__num" aria-hidden="true">4</span>
+                <span class="step-pill__label">Analyze &amp; Charts</span>
+                <svg class="step-pill__lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+                </svg>
+              </button>
+            </li>
+            <li class="stepper__item">
+              <button type="button" class="step-pill is-locked" data-stage="export" aria-label="Stage 5 of 5: Export. Locked." disabled>
+                <span class="step-pill__num" aria-hidden="true">5</span>
+                <span class="step-pill__label">Export</span>
+                <svg class="step-pill__lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect>
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path>
+                </svg>
+              </button>
+            </li>
+          </ol>
+        </nav>
+      </section>
+
+      <div class="stage-stack">
+        <section class="stage-panel" id="stage-clean" data-stage="clean" aria-labelledby="stage-clean-title" hidden>
+          <header class="stage-panel__header">
+            <p class="stage-panel__eyebrow">Stage 3 of 5</p>
+            <h2 class="stage-panel__title" id="stage-clean-title" tabindex="-1">Clean</h2>
+            <p class="stage-panel__lede">Seven fixes run in a fixed order. Preview the result first — nothing is applied until you approve it, and every cell change is logged.</p>
+          </header>
+
+          <div class="stage-panel__body">
+            <div class="empty-state" id="clean-empty" hidden>
+              <div class="placeholder-card">
+                <div class="placeholder-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M11 3.5c.5 4.4 2.6 6.5 7 7-4.4.5-6.5 2.6-7 7-.5-4.4-2.6-6.5-7-7 4.4-.5 6.5-2.6 7-7Z"></path>
+                    <path d="M18.5 15.5v4M16.5 17.5h4"></path>
+                  </svg>
+                </div>
+                <div class="placeholder-card__copy">
+                  <p class="placeholder-card__label">Nothing to clean yet</p>
+                  <h3 class="placeholder-card__title">Load a file and approve its extracted table first.</h3>
+                  <p class="placeholder-card__text">Clean becomes available after you review the editable preview grid on Extract &amp; Fix and choose “Looks good”.</p>
+                  <button type="button" class="btn btn--quiet" data-action="goto-upload">Go to Upload</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="clean-workspace" hidden>
+              <div class="clean-overview">
+                <div class="clean-overview__copy">
+                  <p class="section-eyebrow">Cleaning plan</p>
+                  <p class="clean-mode" id="clean-mode" role="status">Preview only — nothing has changed yet.</p>
+                </div>
+                <ol class="rule-strip" aria-label="Seven cleaning rules, applied in this order">
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">1</span>Trim</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">2</span>Words → numbers</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">3</span>Text case</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">4</span>Fill numeric mean</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">5</span>Empty rows</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">6</span>Duplicates</li>
+                  <li class="rule-chip"><span class="rule-chip__num" aria-hidden="true">7</span>Empty columns</li>
+                </ol>
+              </div>
+
+              <dl class="clean-stats" id="clean-stats" aria-label="Cleaning counters">
+                <div class="clean-stat">
+                  <dt>Trimmed cells</dt>
+                  <dd id="clean-count-trimmed">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Words → numbers</dt>
+                  <dd id="clean-count-words">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Case normalized</dt>
+                  <dd id="clean-count-normalized">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Blanks filled</dt>
+                  <dd id="clean-count-filled">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Empty rows removed</dt>
+                  <dd id="clean-count-rows">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Duplicate rows removed</dt>
+                  <dd id="clean-count-dupes">0</dd>
+                </div>
+                <div class="clean-stat">
+                  <dt>Empty columns removed</dt>
+                  <dd id="clean-count-cols">0</dd>
+                </div>
+              </dl>
+
+              <section class="clean-card column-rules" id="column-rules-card" aria-labelledby="column-rules-title" hidden>
+                <div class="clean-card__head">
+                  <h3 id="column-rules-title">Text column handling</h3>
+                  <p class="clean-card__meta" id="column-rules-meta"></p>
+                </div>
+                <p class="clean-card__hint">Each text column is classified before title-casing. Name-like columns are title-cased automatically; code-like and preserve-like columns are left unchanged. Tick “Force title case” to override a column.</p>
+                <ul class="column-rules__list" id="column-rules-list"></ul>
+              </section>
+
+              <div class="clean-grid">
+                <section class="clean-card" aria-labelledby="clean-preview-title">
+                  <div class="clean-card__head">
+                    <h3 id="clean-preview-title">Cleaned preview</h3>
+                    <p class="clean-card__meta" id="clean-preview-meta"></p>
+                  </div>
+                  <p class="clean-card__hint" id="clean-preview-note"></p>
+                  <div class="table-scroll" id="clean-preview-scroll" tabindex="0" role="region" aria-label="Cleaned preview table">
+                    <table class="readonly-table" id="clean-preview-table">
+                      <caption class="sr-only" id="clean-preview-caption">Preview of the cleaned table</caption>
+                    </table>
+                  </div>
+                </section>
+
+                <section class="clean-card" aria-labelledby="clean-log-title">
+                  <div class="clean-card__head">
+                    <h3 id="clean-log-title">Change log</h3>
+                    <p class="clean-card__meta" id="clean-log-count">0 changes</p>
+                  </div>
+                  <p class="clean-card__hint" id="clean-log-note"></p>
+                  <ol class="change-log" id="clean-log-list"></ol>
+                  <p class="clean-card__empty" id="clean-log-empty" hidden>No cell changes are needed for this table.</p>
+                </section>
+              </div>
+
+              <section class="clean-card total-check" aria-labelledby="total-check-title">
+                <div class="clean-card__head">
+                  <h3 id="total-check-title">Total check</h3>
+                  <span class="total-check__badge">Flags only — never edits data</span>
+                </div>
+                <p class="clean-card__hint">Compare <strong>A op B</strong> with an expected-total column. Rows outside the tolerance are flagged for review. Nothing is corrected automatically.</p>
+                <form class="total-check__form" id="total-check-form" novalidate>
+                  <label class="field">
+                    <span>Column A</span>
+                    <select id="total-a" data-total-field="a"></select>
+                  </label>
+                  <label class="field">
+                    <span>Operator</span>
+                    <select id="total-op" data-total-field="op">
+                      <option value="x">× (multiply)</option>
+                      <option value="+">+ (add)</option>
+                      <option value="-">− (subtract)</option>
+                      <option value="/">÷ (divide)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Column B</span>
+                    <select id="total-b" data-total-field="b"></select>
+                  </label>
+                  <label class="field">
+                    <span>Expected total column</span>
+                    <select id="total-expected" data-total-field="expected"></select>
+                  </label>
+                  <label class="field field--narrow">
+                    <span>Tolerance</span>
+                    <input type="number" id="total-tolerance" data-total-field="tolerance" min="0" step="any" value="0.01" inputmode="decimal" autocomplete="off">
+                  </label>
+                  <button type="submit" class="btn btn--quiet btn--compact" id="total-run">Run check</button>
+                </form>
+                <p class="total-check__summary" id="total-summary" role="status" aria-live="polite"></p>
+                <div class="table-scroll" id="total-results" tabindex="0" role="region" aria-label="Total check results" hidden>
+                  <table class="readonly-table readonly-table--flags" id="total-results-table">
+                    <caption class="sr-only">Total check results, flagged rows first</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Row</th>
+                        <th scope="col">A</th>
+                        <th scope="col">B</th>
+                        <th scope="col">Computed</th>
+                        <th scope="col">Expected</th>
+                        <th scope="col">Difference</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="total-result-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <footer class="stage-panel__footer">
+            <div class="stage-panel__footer-copy">
+              <p class="stage-panel__note">No account. No upload. No cookies.</p>
+              <p class="gate-hint" id="clean-gate-hint"></p>
+            </div>
+            <div class="stage-panel__actions">
+              <button type="button" class="btn btn--quiet" data-action="restart">Start over</button>
+              <button type="button" class="btn btn--primary" data-action="apply-clean" id="clean-apply" aria-label="Apply cleaning and continue to Analyze &amp; Charts" disabled>
+                <span id="clean-apply-label">Apply cleaning &amp; continue</span> <span class="btn__icon btn__icon--arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+        <section class="stage-panel" id="stage-analyze" data-stage="analyze" aria-labelledby="stage-analyze-title" hidden>
+          <header class="stage-panel__header">
+            <p class="stage-panel__eyebrow">Stage 4 of 5</p>
+            <h2 class="stage-panel__title" id="stage-analyze-title" tabindex="-1">Analyze &amp; Charts</h2>
+            <p class="stage-panel__lede">Read the cleaned table like an analyst: per-column statistics flag anything suspicious, then turn numeric columns into a bar, line, or pie chart — all drawn right here in your browser.</p>
+          </header>
+
+          <div class="stage-panel__body">
+            <div class="empty-state" id="analyze-empty" hidden>
+              <div class="placeholder-card">
+                <div class="placeholder-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M4 19.5h16"></path>
+                    <path d="M7.5 19.5v-5M12 19.5V9M16.5 19.5V5.5"></path>
+                  </svg>
+                </div>
+                <div class="placeholder-card__copy">
+                  <p class="placeholder-card__label" id="analyze-empty-label">Nothing to analyze yet</p>
+                  <h3 class="placeholder-card__title" id="analyze-empty-title">Load a file and apply cleaning first.</h3>
+                  <p class="placeholder-card__text" id="analyze-empty-text">Analyze &amp; Charts unlocks after you apply the cleaning preview on Clean.</p>
+                  <button type="button" class="btn btn--quiet" data-action="goto-upload" id="analyze-empty-button">Go to Upload</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="analyze-workspace" hidden>
+              <div class="clean-overview">
+                <div class="clean-overview__copy">
+                  <p class="section-eyebrow">Cleaned table</p>
+                  <p class="clean-mode" id="analyze-mode" role="status">Live analysis of the cleaned table.</p>
+                </div>
+                <p class="clean-card__hint" id="analyze-note">Statistics are computed live from the working table. Flags only point at suspicious cells — edit them on Extract &amp; Fix if needed, then come back to see the update.</p>
+              </div>
+
+              <section class="clean-card analyze-stats" aria-labelledby="analyze-stats-title">
+                <div class="clean-card__head">
+                  <h3 id="analyze-stats-title">Column statistics</h3>
+                  <p class="clean-card__meta" id="analyze-stats-meta"></p>
+                </div>
+                <p class="clean-card__hint analyze-flags" id="analyze-flags-summary"></p>
+                <div class="table-scroll" id="analyze-stats-scroll" tabindex="0" role="region" aria-label="Column statistics table">
+                  <table class="readonly-table readonly-table--stats" id="analyze-stats-table">
+                    <caption class="sr-only">Per-column count, min, max, mean, median, and review flags</caption>
+                  </table>
+                </div>
+              </section>
+
+              <section class="clean-card chart-section" aria-labelledby="chart-title">
+                <div class="clean-card__head">
+                  <h3 id="chart-title">Chart builder</h3>
+                  <p class="clean-card__meta" id="chart-meta"></p>
+                </div>
+                <p class="clean-card__hint">Pick a label column and a numeric value column. Charts plot up to the first 200 numeric rows and skip blanks or non-numeric values in the value column.</p>
+                <form class="chart-form" id="chart-form" novalidate>
+                  <label class="field">
+                    <span>Chart type</span>
+                    <select id="chart-type" data-chart-field="type">
+                      <option value="bar">Bar</option>
+                      <option value="line">Line</option>
+                      <option value="pie">Pie</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Label column</span>
+                    <select id="chart-label" data-chart-field="label"></select>
+                  </label>
+                  <label class="field">
+                    <span>Value column (numeric)</span>
+                    <select id="chart-value" data-chart-field="value"></select>
+                  </label>
+                  <button type="submit" class="btn btn--quiet btn--compact" id="chart-draw">Draw chart</button>
+                </form>
+                <p class="chart-status" id="chart-status" role="status" aria-live="polite"></p>
+                <div class="chart-canvas-wrap" id="chart-canvas-wrap" hidden>
+                  <canvas id="chart-canvas" role="img" aria-label="Chart preview"></canvas>
+                </div>
+                <p class="chart-fallback" id="chart-fallback" hidden>Charts need the pinned Chart.js library from cdnjs. It hasn’t loaded in this tab — check your connection, reload, and try again. Column statistics above still work without it.</p>
+              </section>
+            </div>
+          </div>
+
+          <footer class="stage-panel__footer">
+            <div class="stage-panel__footer-copy">
+              <p class="stage-panel__note">No account. No upload. No cookies.</p>
+              <p class="gate-hint" id="analyze-gate-hint"></p>
+            </div>
+            <div class="stage-panel__actions">
+              <button type="button" class="btn btn--quiet" data-action="restart">Start over</button>
+              <button type="button" class="btn btn--primary" data-action="next" id="analyze-next" aria-label="Next: Export" aria-describedby="analyze-gate-hint">
+                Next <span class="btn__icon btn__icon--arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+        <section class="stage-panel" id="stage-export" data-stage="export" aria-labelledby="stage-export-title" hidden>
+          <header class="stage-panel__header">
+            <p class="stage-panel__eyebrow">Stage 5 of 5</p>
+            <h2 class="stage-panel__title" id="stage-export-title" tabindex="-1">Export</h2>
+            <p class="stage-panel__lede">Take the cleaned table and its paper trail with you. Every file is built in this tab and saved straight to your device — nothing is uploaded.</p>
+          </header>
+
+          <div class="stage-panel__body">
+            <div class="empty-state" id="export-empty" hidden>
+              <div class="placeholder-card">
+                <div class="placeholder-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M12 3v10.5"></path>
+                    <path d="m8 9.75 4 4 4-4"></path>
+                    <path d="M5 17.5v1.25A1.25 1.25 0 0 0 6.25 20h11.5A1.25 1.25 0 0 0 19 18.75V17.5"></path>
+                  </svg>
+                </div>
+                <div class="placeholder-card__copy">
+                  <p class="placeholder-card__label" id="export-empty-label">Nothing to export yet</p>
+                  <h3 class="placeholder-card__title" id="export-empty-title">Clean and analyze your table first.</h3>
+                  <p class="placeholder-card__text" id="export-empty-text">Export unlocks after you review the cleaned table on Analyze &amp; Charts and choose Next.</p>
+                  <button type="button" class="btn btn--quiet" data-action="goto-upload" id="export-empty-button">Go to Upload</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="export-workspace" hidden>
+              <section class="clean-card export-summary" aria-labelledby="export-summary-title">
+                <div class="clean-card__head">
+                  <h3 id="export-summary-title">Ready to export</h3>
+                  <p class="clean-card__meta" id="export-meta">0 rows × 0 columns</p>
+                </div>
+                <p class="clean-card__hint" id="export-summary-text"></p>
+              </section>
+
+              <div class="export-grid">
+                <section class="export-card" aria-labelledby="export-csv-title">
+                  <p class="export-card__format">CSV</p>
+                  <h3 id="export-csv-title">Cleaned table</h3>
+                  <p>The cleaned headers and rows, ready for spreadsheets. Pure numbers (including negatives like -1) are left clean and unguarded; values that start with = + - @ and are not numbers or dates get a leading apostrophe so spreadsheets treat them as text.</p>
+                  <p class="export-card__filename" id="export-csv-filename"></p>
+                  <button type="button" class="btn btn--primary" data-action="export-csv" id="export-csv" disabled aria-label="Download cleaned CSV">Download cleaned CSV</button>
+                </section>
+                <section class="export-card" aria-labelledby="export-xlsx-title">
+                  <p class="export-card__format">XLSX</p>
+                  <h3 id="export-xlsx-title">Excel workbook</h3>
+                  <p>Two sheets in one Excel file: "Cleaned Data" with the headers and rows, and "Change Log" with row, column, before, after, and reason. Number columns become real Excel numbers (leading-zero and letter codes stay text) and date columns become Excel dates, while ambiguous dates, code-like values, and text stay text. In mixed columns where numbers or valid dates are the strict majority, matching cells are typed individually and labels like "Subtotal" stay text. A leading apostrophe guards formula-leading text values that are not numbers or dates.</p>
+                  <p class="export-card__filename" id="export-xlsx-filename"></p>
+                  <button type="button" class="btn btn--primary" data-action="export-xlsx" id="export-xlsx" disabled aria-label="Download cleaned Excel workbook">Download cleaned Excel (.xlsx)</button>
+                </section>
+                <section class="export-card" aria-labelledby="export-json-title">
+                  <p class="export-card__format">JSON</p>
+                  <h3 id="export-json-title">Data + change log bundle</h3>
+                  <p>One JSON file with the source details, cleaned headers and rows, inferred types, report counters, removed rows and columns, the full change log, and your active chart setup.</p>
+                  <p class="export-card__filename" id="export-json-filename"></p>
+                  <button type="button" class="btn btn--primary" data-action="export-json" id="export-json" disabled aria-label="Download JSON bundle">Download JSON bundle</button>
+                </section>
+                <section class="export-card" aria-labelledby="export-log-title">
+                  <p class="export-card__format">CSV</p>
+                  <h3 id="export-log-title">Change log</h3>
+                  <p>Every cell change as its own CSV row — row, col, column, before, after, and reason — so you can show exactly what cleaning did.</p>
+                  <p class="export-card__filename" id="export-log-filename"></p>
+                  <button type="button" class="btn btn--primary" data-action="export-log" id="export-log" disabled aria-label="Download change-log CSV">Download change-log CSV</button>
+                </section>
+              </div>
+
+              <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <footer class="stage-panel__footer">
+            <div class="stage-panel__footer-copy">
+              <p class="stage-panel__note">No account. No upload. No cookies.</p>
+              <p class="gate-hint" id="export-gate-hint"></p>
+            </div>
+            <div class="stage-panel__actions">
+              <button type="button" class="btn btn--quiet" data-action="goto-analyze" id="export-back">Back to Analyze &amp; Charts</button>
+              <button type="button" class="btn btn--quiet" data-action="restart">Start over</button>
+            </div>
+          </footer>
+        </section>
+
+        <section class="stage-panel" id="stage-upload" data-stage="upload" aria-labelledby="stage-upload-title">
+          <header class="stage-panel__header">
+            <p class="stage-panel__eyebrow">Stage 1 of 5</p>
+            <h2 class="stage-panel__title" id="stage-upload-title" tabindex="-1">Upload</h2>
+            <p class="stage-panel__lede">Bring in the file that needs taming. Everything is read locally in this browser tab — nothing is sent anywhere.</p>
+          </header>
+
+          <div class="stage-panel__body">
+            <div class="dropzone" id="dropzone">
+              <div class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M12 3v11"></path>
+                  <path d="m7.5 9.5 4.5 4.5 4.5-4.5"></path>
+                  <path d="M4 16.5v2.25A1.25 1.25 0 0 0 5.25 20h13.5A1.25 1.25 0 0 0 20 18.75V16.5"></path>
+                </svg>
+              </div>
+              <div class="dropzone__copy">
+                <h3 class="dropzone__title" id="dropzone-title">Drop a messy file here</h3>
+                <p class="dropzone__text">CSV, XLSX, PDF, DOCX, or TXT — parsed right here in your browser. Or load the built-in sales demo, which has two deliberate total errors to catch later.</p>
+                <div class="dropzone__actions">
+                  <button type="button" class="btn btn--primary" data-action="browse" aria-describedby="dropzone-limits">Choose a file</button>
+                  <button type="button" class="btn btn--quiet" data-action="load-demo">Load demo data</button>
+                </div>
+                <input type="file" id="file-input" class="sr-only" tabindex="-1" aria-hidden="true" accept=".csv,.tsv,.txt,.xlsx,.xls,.pdf,.docx">
+                <p class="dropzone__limits" id="dropzone-limits">Up to 10 MB · 5,000 rows · 50 PDF pages. Nothing leaves this tab.</p>
+              </div>
+            </div>
+
+            <p class="notice notice--status" id="upload-status" role="status" aria-live="polite" hidden></p>
+
+            <div class="notice notice--error" id="upload-error" role="alert" hidden>
+              <p class="notice__title">Couldn’t load that file</p>
+              <p class="notice__text" id="upload-error-text"></p>
+            </div>
+
+            <div class="dataset-card" id="dataset-card" hidden>
+              <div class="dataset-card__top">
+                <p class="dataset-card__eyebrow">Loaded in memory</p>
+                <p class="dataset-card__badge" id="dataset-type">CSV</p>
+              </div>
+              <p class="dataset-card__name" id="dataset-name"></p>
+              <dl class="dataset-card__stats">
+                <div>
+                  <dt>Rows</dt>
+                  <dd id="dataset-rows">0</dd>
+                </div>
+                <div>
+                  <dt>Columns</dt>
+                  <dd id="dataset-cols">0</dd>
+                </div>
+                <div>
+                  <dt>Size</dt>
+                  <dd id="dataset-size">0 B</dd>
+                </div>
+              </dl>
+              <ul class="dataset-card__notes" id="dataset-notes" hidden></ul>
+              <p class="dataset-card__hint">Use <strong>Next</strong> below to review the extracted table. Loading another file replaces this data and your edits.</p>
+            </div>
+          </div>
+
+          <footer class="stage-panel__footer">
+            <div class="stage-panel__footer-copy">
+              <p class="stage-panel__note">No account. No upload. No cookies.</p>
+              <p class="gate-hint" id="upload-gate-hint">Load a file or try the demo to continue.</p>
+            </div>
+            <button type="button" class="btn btn--primary" data-action="next" id="upload-next" aria-label="Next: Extract &amp; Fix" aria-describedby="upload-gate-hint" disabled>
+              Next <span class="btn__icon btn__icon--arrow" aria-hidden="true">→</span>
+            </button>
+          </footer>
+        </section>
+
+        <section class="stage-panel" id="stage-extract" data-stage="extract" aria-labelledby="stage-extract-title" hidden>
+          <header class="stage-panel__header">
+            <p class="stage-panel__eyebrow">Stage 2 of 5</p>
+            <h2 class="stage-panel__title" id="stage-extract-title" tabindex="-1">Extract &amp; Fix</h2>
+            <p class="stage-panel__lede">Check the extracted table before any cleaning begins, and correct anything the parser could not know on its own.</p>
+          </header>
+
+          <div class="stage-panel__body">
+            <div class="empty-state" id="extract-empty">
+              <div class="placeholder-card">
+                <div class="placeholder-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <rect x="3.5" y="4" width="17" height="16" rx="3"></rect>
+                    <path d="M3.5 9.5h17M3.5 14.5h17M9.5 4v16M15 4v16"></path>
+                  </svg>
+                </div>
+                <div class="placeholder-card__copy">
+                  <p class="placeholder-card__label">No table yet</p>
+                  <h3 class="placeholder-card__title">Load a file to build the preview grid.</h3>
+                  <p class="placeholder-card__text">Head back to Upload, choose a CSV, XLSX, PDF, DOCX, or TXT file (or load the demo), and the extracted table will appear here for editing.</p>
+                  <button type="button" class="btn btn--quiet" data-action="goto-upload">Go to Upload</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="extract-workspace" hidden>
+              <div class="extract-summary">
+                <div class="extract-summary__main">
+                  <p class="dataset-card__eyebrow">Working table</p>
+                  <p class="extract-summary__name" id="extract-file-name"></p>
+                  <p class="extract-summary__meta" id="extract-file-meta"></p>
+                  <p class="extract-summary__confidence" id="extract-confidence" hidden></p>
+                </div>
+                <div class="extract-summary__actions">
+                  <button type="button" class="btn btn--quiet" data-action="add-row" id="add-row-button">Add row</button>
+                </div>
+              </div>
+
+              <div class="notice notice--info header-row-bar" id="header-row-notice-bar" hidden>
+                <p class="header-row-bar__notice" id="header-row-notice">Header row: row 1</p>
+                <label class="header-row-bar__control" for="header-row-select">
+                  <span>Header row override</span>
+                  <select id="header-row-select" aria-label="Header row override, rows 1 to 5"></select>
+                </label>
+              </div>
+
+              <div class="notice notice--info" id="extract-notices" hidden>
+                <ul class="notice__list" id="extract-notice-list"></ul>
+              </div>
+
+              <div class="grid-scroll" id="grid-region" tabindex="0" role="region" aria-label="Extracted table. Scroll horizontally to see all columns.">
+                <table class="data-grid" id="data-grid">
+                  <caption class="sr-only" id="grid-caption">Extracted table</caption>
+                </table>
+              </div>
+
+              <div class="pager" id="grid-pagination" hidden>
+                <button type="button" class="btn btn--quiet btn--compact" data-action="page-prev" id="page-prev" aria-label="Previous page of rows">← Previous</button>
+                <p class="pager__status" id="page-status" aria-live="polite"></p>
+                <button type="button" class="btn btn--quiet btn--compact" data-action="page-next" id="page-next" aria-label="Next page of rows">Next →</button>
+              </div>
+
+              <p class="grid-legend">Type in any header or cell to edit it. Edits change the working table only — the raw extraction snapshot stays untouched in memory. <span id="edit-status" class="grid-legend__edited" hidden>Working copy edited</span></p>
+            </div>
+          </div>
+
+          <footer class="stage-panel__footer">
+            <div class="stage-panel__footer-copy">
+              <p class="stage-panel__note">No account. No upload. No cookies.</p>
+              <p class="gate-hint" id="extract-gate-hint">Load a file on Upload to build the table.</p>
+            </div>
+            <button type="button" class="btn btn--primary" data-action="confirm-extract" id="extract-confirm" aria-label="Looks good. Continue to Clean" aria-describedby="extract-gate-hint" disabled>
+              Looks good <span class="btn__icon btn__icon--arrow" aria-hidden="true">→</span>
+            </button>
+          </footer>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p class="site-footer__text">No accounts <span aria-hidden="true">·</span> No uploads <span aria-hidden="true">·</span> No cookies</p>
+    </footer>
+  </div>
+
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="confirm-dialog__form">
+      <p class="confirm-dialog__eyebrow">Please confirm</p>
+      <h2 class="confirm-dialog__title" id="confirm-title">Start over?</h2>
+      <p class="confirm-dialog__text" id="confirm-message"></p>
+      <div class="confirm-dialog__actions">
+        <button type="button" class="btn btn--quiet" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn--danger" id="confirm-accept">Start over</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="sprinkle-layer" class="sprinkle-layer" aria-hidden="true"></div>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
